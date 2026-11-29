@@ -1,13 +1,16 @@
-﻿"""Oriel Collections dashboard.
+"""Oriel Collections dashboard.
 
 Run from the project root:  streamlit run app.py
 Data loading lives in core.py (shared with api.py).
 """
 import altair as alt
+import pandas as pd
 import streamlit as st
 
 import core
 
+import utils.transport
+import utils.session
 st.set_page_config(page_title="Oriel Collections", layout="wide")
 
 
@@ -43,12 +46,19 @@ tab1, tab2, tab3, tab4 = st.tabs(
 
 # ---- Overview
 with tab1:
-    k1, k2, k3, k4 = st.columns(4)
-    k1.metric("On-time rate (due loans)", f"{m['repaid'].mean() * 100:.1f}%")
-    k2.metric("Collected / due",
+    TARGET = 88  # business target (%)
+    days = st.slider("Current repayment window (days of due dates)", 30, 365, 120, step=30)
+    cur = m[m["due_date"] > asof - pd.Timedelta(days=days)]
+    cur_rate = cur["repaid"].mean() * 100
+
+    k1, k2, k3, k4, k5 = st.columns(5)
+    k1.metric(f"Current repayment (last {days} days)", f"{cur_rate:.1f}%",
+              f"{cur_rate - TARGET:.1f} pts vs {TARGET}% target")
+    k2.metric("All-time on-time rate", f"{m['repaid'].mean() * 100:.1f}%")
+    k3.metric("Collected / due",
               f"{m['paid_gbp'].sum() / m['total_repayable_gbp'].sum() * 100:.1f}%")
-    k3.metric("Overdue loans", f"{len(worklist):,}")
-    k4.metric("Outstanding (overdue)", f"£{worklist['outstanding_gbp'].sum():,.0f}")
+    k4.metric("Overdue loans", f"{len(worklist):,}")
+    k5.metric("Outstanding (overdue)", f"£{worklist['outstanding_gbp'].sum():,.0f}")
 
     st.subheader("On-time rate by due month")
     t = m.groupby("due_month")["repaid"].agg(loans="size", on_time="mean").reset_index()
