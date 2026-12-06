@@ -1,10 +1,7 @@
-
 __pycache__/
-
 Data/
 data/
 *.pkl
 *.csv
-__pycache__/
 config.bat
 node_modules
